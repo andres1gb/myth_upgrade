@@ -10,6 +10,9 @@ import (
 
 type Response struct {
 	Products []Product `json:"products"`
+	Total    int       `json:"total"`
+	Offset   int       `json:"offset"`
+	Limit    int       `json:"limit"`
 }
 
 type Product struct {
@@ -31,16 +34,38 @@ func NewCatalogHandler(r models.ProductRepository) *CatalogHandler {
 func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	category := r.URL.Query().Get("category")
 	maxPriceStr := r.URL.Query().Get("maxPrice")
+	offsetStr := r.URL.Query().Get("offset")
+	limitStr := r.URL.Query().Get("limit")
 
+	// Initialize filters object
 	filter := models.ProductFilter{
 		MaxPrice:   0,
+		Offset:     0,
+		Limit:      10,
 		Categories: nil,
 	}
 
-	var maxPrice float64 = 0
+	if offsetStr != "" {
+		offset, err := strconv.Atoi(offsetStr)
+		if err != nil || offset < 0 {
+			http.Error(w, "Invalid offset parameter", http.StatusBadRequest)
+			return
+		}
+		filter.Offset = offset
+	}
+
+	if limitStr != "" {
+		limit, err := strconv.Atoi(limitStr)
+		if err != nil || limit < 1 || limit > 100 {
+			http.Error(w, "Invalid limit parameter (must be between 1-100)", http.StatusBadRequest)
+			return
+		}
+		filter.Limit = limit
+	}
+
 	if maxPriceStr != "" {
 		var err error
-		maxPrice, err = strconv.ParseFloat(maxPriceStr, 64)
+		maxPrice, err := strconv.ParseFloat(maxPriceStr, 64)
 		if err != nil || maxPrice <= 0 {
 			http.Error(w, "Invalid maxPrice parameter", http.StatusBadRequest)
 			return
@@ -52,7 +77,8 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		filter.Categories = []string{category}
 	}
 
-	products, err := h.repo.Find(filter)
+	// Get products and total count
+	products, total, err := h.repo.Find(filter)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -73,6 +99,9 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 	response := Response{
 		Products: responseProducts,
+		Total:    total,
+		Offset:   filter.Offset,
+		Limit:    filter.Limit,
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {

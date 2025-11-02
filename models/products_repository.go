@@ -9,11 +9,14 @@ import (
 type ProductFilter struct {
 	Categories []string
 	MaxPrice   float64
+	Offset     int // Starting position (default: 0)
+	Limit      int // Page size (default: 10, max: 100)
 }
 
 type ProductRepository interface {
-	FindAll() ([]Product, error) // not required, but allows for more semantic code
-	Find(filter ProductFilter) ([]Product, error)
+	FindAll() ([]Product, error)                       // not required, but allows for more semantic code
+	Find(filter ProductFilter) ([]Product, int, error) // Returns products and total count
+	Count(filter ProductFilter) (int, error)           // Returns total count for pagination
 }
 
 type gormProductRepository struct {
@@ -27,13 +30,19 @@ func NewProductRepository(db *gorm.DB) ProductRepository {
 }
 
 func (r *gormProductRepository) FindAll() ([]Product, error) {
-	return r.Find(ProductFilter{})
+	// Create filter with no pagination to get all products
+	filter := ProductFilter{
+		Offset: 0,
+		Limit:  0, // 0 means no limit
+	}
+
+	// Get all products
+	products, _, err := r.Find(filter)
+	return products, err
 }
 
-func (r *gormProductRepository) Find(filter ProductFilter) ([]Product, error) {
-	var products []Product
-	query := r.db.Preload("Variants").Preload("Category")
-
+// applyFilters applies all filters to the query
+func (r *gormProductRepository) applyFilters(query *gorm.DB, filter ProductFilter) *gorm.DB {
 	// Apply category filter if provided using JOIN
 	if len(filter.Categories) > 0 {
 		query = query.Joins("JOIN categories ON categories.id = products.category_id").
@@ -45,12 +54,51 @@ func (r *gormProductRepository) Find(filter ProductFilter) ([]Product, error) {
 		query = query.Where("price <= ?", filter.MaxPrice)
 	}
 
-	// Debug: Print the SQL query
-	// fmt.Printf("Executing query: %s\n", query.Statement.SQL.String())
-	// fmt.Printf("Query vars: %v\n", query.Statement.Vars)
+	return query
+}
 
-	if err := query.Find(&products).Error; err != nil {
-		return nil, err
+func (r *gormProductRepository) Count(filter ProductFilter) (int, error) {
+	query := r.db.Model(&Product{})
+
+	// Apply filters using the new method
+	query = r.applyFilters(query, filter)
+
+	// Count matching products
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return 0, err
 	}
-	return products, nil
+
+	return int(count), nil
+}
+
+func (r *gormProductRepository) Find(filter ProductFilter) ([]Product, int, error) {
+	// Get total count
+	total, err := r.Count(filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Apply pagination to query
+	query := r.db.Preload("Variants").Preload("Category")
+
+	// Apply filters using the new method
+	query = r.applyFilters(query, filter)
+
+	// Apply pagination
+	// Only apply limit if it's greater than 0 (0 means no limit)
+	if filter.Limit > 0 {
+		query = query.Limit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query = query.Offset(filter.Offset)
+	}
+
+	// Execute query
+	var products []Product
+	if err := query.Find(&products).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return products, total, nil
 }
