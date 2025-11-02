@@ -4,17 +4,21 @@ import (
 	"gorm.io/gorm"
 )
 
-type ProductsRepository struct {
+type ProductRepository interface {
+	GetAll() ([]Product, error)
+}
+
+type gormProductRepository struct {
 	db *gorm.DB
 }
 
-func NewProductsRepository(db *gorm.DB) *ProductsRepository {
-	return &ProductsRepository{
+func NewProductRepository(db *gorm.DB) ProductRepository {
+	return &gormProductRepository{
 		db: db,
 	}
 }
 
-func (r *ProductsRepository) GetAllProducts() ([]Product, error) {
+func (r *gormProductRepository) GetAll() ([]Product, error) {
 	var products []Product
 	if err := r.db.Preload("Variants").Find(&products).Error; err != nil {
 		return nil, err
