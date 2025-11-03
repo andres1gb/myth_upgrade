@@ -2,8 +2,9 @@ package catalog
 
 import (
 	"encoding/json"
-	"go-hiring-challenge/models"
 	"net/http"
+
+	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
 // CategoryHandler handles HTTP requests for categories.

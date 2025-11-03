@@ -39,15 +39,13 @@ func main() {
 	categoryRepo := models.NewCategoryRepository(db)
 
 	// Initialize handlers
-	productHandler := catalog.NewProductHandler(productRepo)
+	productHandler := catalog.NewCatalogHandler(productRepo)
 	categoryHandler := catalog.NewCategoryHandler(categoryRepo)
 
 	// Set up routing
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /catalog", productHandler.ListProducts)
-	mux.HandleFunc("GET /catalog/{code}", productHandler.GetProductByCode)
-	mux.HandleFunc("GET /categories", categoryHandler.ListCategories)
-	mux.HandleFunc("POST /categories", categoryHandler.CreateCategory)
+	mux.HandleFunc("GET /catalog", productHandler.HandleGet)
+	mux.HandleFunc("GET /catalog/{code}", productHandler.HandleGetProductByCode)
 	mux.HandleFunc("GET /categories", categoryHandler.ListCategories)
 	mux.HandleFunc("POST /categories", categoryHandler.CreateCategory)
 
