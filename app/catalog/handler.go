@@ -15,10 +15,18 @@ type Response struct {
 	Limit    int       `json:"limit"`
 }
 
+type Variant struct {
+	ID    uint    `json:"id"`
+	Name  string  `json:"name"`
+	SKU   string  `json:"sku"`
+	Price float64 `json:"price"`
+}
+
 type Product struct {
-	Code     string  `json:"code"`
-	Price    float64 `json:"price"`
-	Category string  `json:"category,omitempty"`
+	Code     string    `json:"code"`
+	Price    float64   `json:"price"`
+	Category string    `json:"category,omitempty"`
+	Variants []Variant `json:"variants,omitempty"`
 }
 
 type CatalogHandler struct {
@@ -105,6 +113,45 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+func (h *CatalogHandler) HandleGetProductByCode(w http.ResponseWriter, r *http.Request) {
+	code := r.URL.Query().Get("code")
+	if code == "" {
+		http.Error(w, "Missing product code", http.StatusBadRequest)
+		return
+	}
+
+	product, err := h.repo.FindByCode(code)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	responseProduct := Product{
+		Code:     product.Code,
+		Price:    product.Price.InexactFloat64(),
+		Category: product.Category.Code,
+		Variants: make([]Variant, len(product.Variants)),
+	}
+
+	for i, v := range product.Variants {
+		variantPrice := v.Price.InexactFloat64()
+		if variantPrice == 0 {
+			variantPrice = product.Price.InexactFloat64()
+		}
+		responseProduct.Variants[i] = Variant{
+			ID:    v.ID,
+			Name:  v.Name,
+			SKU:   v.SKU,
+			Price: variantPrice,
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(responseProduct); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

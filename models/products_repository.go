@@ -17,6 +17,7 @@ type ProductRepository interface {
 	FindAll() ([]Product, error)                       // not required, but allows for more semantic code
 	Find(filter ProductFilter) ([]Product, int, error) // Returns products and total count
 	Count(filter ProductFilter) (int, error)           // Returns total count for pagination
+	FindByCode(code string) (*Product, error)          // Returns a product by its code
 }
 
 type gormProductRepository struct {
@@ -101,4 +102,12 @@ func (r *gormProductRepository) Find(filter ProductFilter) ([]Product, int, erro
 	}
 
 	return products, total, nil
+}
+
+func (r *gormProductRepository) FindByCode(code string) (*Product, error) {
+	var product Product
+	if err := r.db.Preload("Variants").Preload("Category").Where("code = ?", code).First(&product).Error; err != nil {
+		return nil, err
+	}
+	return &product, nil
 }
