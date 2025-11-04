@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/mytheresa/go-hiring-challenge/models"
 )
@@ -118,7 +119,8 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func (h *CatalogHandler) HandleGetProductByCode(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("code")
+
+	code := strings.TrimPrefix(r.URL.Path, "/catalog/")
 	if code == "" {
 		http.Error(w, "Missing product code", http.StatusBadRequest)
 		return

@@ -48,8 +48,9 @@ func TestListCategories(t *testing.T) {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusOK)
 	}
 
-	expected := `[{"ID":1,"Code":"cat1","Name":"Category 1"},{"ID":2,"Code":"cat2","Name":"Category 2"}]`
-	if rr.Body.String() != expected {
+	body := rr.Body.String()
+	expected := `[{"ID":1,"Code":"cat1","Name":"Category 1"},{"ID":2,"Code":"cat2","Name":"Category 2"}]` + "\n"
+	if body != expected {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expected)
 	}
 }
@@ -77,7 +78,7 @@ func TestCreateCategory(t *testing.T) {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusCreated)
 	}
 
-	expected := `{"ID":0,"Code":"cat3","Name":"Category 3"}`
+	expected := `{"ID":0,"Code":"cat3","Name":"Category 3"}` + "\n"
 	if rr.Body.String() != expected {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expected)
 	}

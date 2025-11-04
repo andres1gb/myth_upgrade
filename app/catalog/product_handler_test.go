@@ -73,8 +73,28 @@ func TestListProducts(t *testing.T) {
 	mockRepo := &MockProductRepository{
 		FindAllFunc: func() ([]models.Product, error) {
 			return []models.Product{
-				{ID: 1, Code: "prod1", Price: decimal.NewFromInt(100)},
-				{ID: 2, Code: "prod2", Price: decimal.NewFromInt(200)},
+				{
+					ID:         1,
+					Code:       "prod1",
+					Price:      decimal.NewFromInt(100),
+					CategoryID: 1,
+					Category: models.Category{
+						ID:   1,
+						Code: "electronics",
+						Name: "Electronics",
+					},
+				},
+				{
+					ID:         2,
+					Code:       "prod2",
+					Price:      decimal.NewFromInt(200),
+					CategoryID: 2,
+					Category: models.Category{
+						ID:   2,
+						Code: "clothing",
+						Name: "Clothing",
+					},
+				},
 			}, nil
 		},
 	}
@@ -93,7 +113,7 @@ func TestListProducts(t *testing.T) {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusOK)
 	}
 
-	expected := `[{"ID":1,"Code":"prod1","Price":100},{"ID":2,"Code":"prod2","Price":200}]`
+	expected := `[{"ID":1,"Code":"prod1","Price":"100","CategoryID":1,"Category":{"ID":1,"Code":"electronics","Name":"Electronics"},"Variants":null},{"ID":2,"Code":"prod2","Price":"200","CategoryID":2,"Category":{"ID":2,"Code":"clothing","Name":"Clothing"},"Variants":null}]` + "\n"
 	if rr.Body.String() != expected {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expected)
 	}
@@ -102,7 +122,17 @@ func TestListProducts(t *testing.T) {
 func TestGetProductByCode(t *testing.T) {
 	mockRepo := &MockProductRepository{
 		FindByCodeFunc: func(code string) (*models.Product, error) {
-			return &models.Product{ID: 1, Code: "prod1", Price: decimal.NewFromInt(100)}, nil
+			return &models.Product{
+				ID:         1,
+				Code:       "prod1",
+				Price:      decimal.NewFromInt(100),
+				CategoryID: 1,
+				Category: models.Category{
+					ID:   1,
+					Code: "electronics",
+					Name: "Electronics",
+				},
+			}, nil
 		},
 	}
 
@@ -120,7 +150,7 @@ func TestGetProductByCode(t *testing.T) {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusOK)
 	}
 
-	expected := `{"ID":1,"Code":"prod1","Price":100}`
+	expected := `{"ID":1,"Code":"prod1","Price":"100","CategoryID":1,"Category":{"ID":1,"Code":"electronics","Name":"Electronics"},"Variants":null}` + "\n"
 	if rr.Body.String() != expected {
 		t.Errorf("handler returned unexpected body: got %v want %v", rr.Body.String(), expected)
 	}
